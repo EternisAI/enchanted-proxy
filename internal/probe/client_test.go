@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -188,5 +189,55 @@ func TestSlowProbesLeaveTheRetryIntervalIdle(t *testing.T) {
 			t.Errorf("probe %d started %v after probe %d, want at least %v",
 				i+1, gap, i, minGap)
 		}
+	}
+}
+
+// A Responses API reply carries the echoed request config, which pushed a
+// one-word answer past the old 4 KiB read limit and truncated the JSON.
+func TestProbeParsesLargeResponsesAPIBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/responses" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"status":       "completed",
+			"instructions": strings.Repeat("x", 8<<10),
+			"output": []map[string]any{
+				{"type": "reasoning", "summary": []any{}},
+				{"type": "message", "content": []map[string]string{
+					{"type": "output_text", "text": "OK"},
+				}},
+			},
+			"usage": map[string]int{"input_tokens": 13, "output_tokens": 22},
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	expected := "OK"
+	w := &probeWorker{
+		ctx: context.Background(),
+		endpoint: &routing.ProviderConfig{
+			BaseURL: server.URL,
+			Name:    "TestProvider",
+			Model:   "pro-model",
+			APIType: config.APITypeResponses,
+		},
+		probe: &routing.ProbeConfig{
+			Prompt:           "Say OK",
+			ExpectedResponse: &expected,
+			MaxTokens:        100,
+			Timeout:          5 * time.Second,
+		},
+		provider: "TestProvider",
+		model:    "pro-model",
+		client:   newProbeHTTPClient(5*time.Second, nil),
+		logger:   testLogger(),
+	}
+
+	result := w.runProbe()
+	if !result.success {
+		t.Fatalf("got success=false (status=%d, err=%v), want success", result.statusCode, result.err)
 	}
 }
