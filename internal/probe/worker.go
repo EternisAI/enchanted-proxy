@@ -18,7 +18,9 @@ import (
 )
 
 const (
-	maxResponseBytes = 4096 // limit response body read to avoid unbounded memory
+	// A Responses API reply echoes the whole request config and runs past 4 KiB
+	// even for a one-word answer.
+	maxResponseBytes = 1 << 20
 )
 
 type probeWorker struct {
