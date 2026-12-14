@@ -47,10 +47,6 @@ title_generation:
 
 model_router:
   providers:
-  # Self-hosted models. Base URL is defined in per-model provider specs.
-  - name: Eternis
-    api_key_env_var: ETERNIS_INFERENCE_API_KEY
-
   - name: NEAR AI
     api_key_env_var: NEAR_API_KEY
     base_url: https://cloud-api.near.ai/v1
@@ -73,7 +69,7 @@ model_router:
     base_url: https://openrouter.ai/api/v1
 
   models:
-  # Kimi K2.6 - Free & Pro - via Chutes (0.75× multiplier) - NEW DEFAULT
+  # Kimi K2.6 - Free & Pro - rerouted to Kimi K3 via Chutes (0.75× multiplier) - NEW DEFAULT
   - name: moonshot/kimi-k2
     aliases:
     - kimi-k2
@@ -84,8 +80,9 @@ model_router:
     - moonshotai/kimi-k2.6
     token_multiplier: 0.75
     providers:
+    # Chutes and NEAR AI no longer serve Kimi K2.6
     - name: Chutes
-      model: moonshotai/Kimi-K2.6-TEE
+      model: moonshotai/Kimi-K3-TEE
 
   # DeepSeek V4 Pro - Free & Pro - temporary reroute to DeepSeek V4.1 Flash via NEAR AI (0.75× multiplier)
   - name: deepseek-ai/DeepSeek-V4-Pro
@@ -149,31 +146,28 @@ model_router:
       probe:
         max_tokens: 512
 
-  # Dolphin Mistral (Venice) - Free & Pro - via GCP self-hosted (0.5× multiplier)
-  # SGLang behind mutual TLS at 34.28.19.236:8443. The proxy reaches it through
-  # the enclave's Envoy listener egress_dolphin (deploy/envoy/envoy.yaml), which
-  # presents the pod's TEE client certificate and pins the server's key. The
-  # prober runs outside the enclave and does the same itself.
+  # Dolphin Mistral (Venice) - Free & Pro - rerouted to uncensored GLM 5.3 Flash via Chutes (0.5× multiplier)
   - name: dphn/Dolphin-Mistral-24B-Venice-Edition
     aliases:
     - dolphin-mistral-eternis
     - dolphin-mistral
     token_multiplier: 0.5
     providers:
-    - name: Eternis
-      base_url: http://127.0.0.1:20130/v1
-      probe:
-        base_url: https://34.28.19.236:8443/v1
-        tls:
-          client_cert_file: /var/run/secrets/mtls/tls.crt
-          client_key_file: /var/run/secrets/mtls/tls.key
-          server_spki_sha256:
-          - d7afxr+KiPEsZL9Vss21E6HKskR7G26PmZNZcWhBgXk=
+    # The self-hosted Dolphin VM was shut down
+    - name: Chutes
+      model: dealignai/GLM-5.3-Flash-UNCENSORED-TEE
 
   # GPT-4.1 - Pro only - via OpenRouter (4× multiplier)
   - name: openai/gpt-4.1
     aliases:
     - gpt-4.1
+    # Retired by OpenAI
+    - openai/gpt-4
+    - gpt-4
+    - openai/gpt-4-turbo
+    - gpt-4-turbo
+    - openai/gpt-3.5-turbo
+    - gpt-3.5-turbo
     token_multiplier: 4.0
     providers:
     - name: OpenRouter
@@ -186,6 +180,13 @@ model_router:
     - gpt-5.4
     - openai/gpt-5.2
     - gpt-5.2
+    # Retired by OpenAI
+    - openai/o1-preview
+    - o1-preview
+    - openai/o1-mini
+    - o1-mini
+    - openai/o3-mini
+    - o3-mini
     token_multiplier: 12.8
     providers:
     - name: OpenRouter
@@ -204,55 +205,6 @@ model_router:
     - name: OpenAI
       model: gpt-5.5-pro
       api_type: responses
-
-  # Legacy OpenAI models - maintain backward compatibility with existing multipliers
-  - name: openai/gpt-4
-    aliases:
-    - gpt-4
-    providers:
-    - name: OpenAI
-      model: gpt-4
-
-  - name: openai/gpt-4-turbo
-    aliases:
-    - gpt-4-turbo
-    providers:
-    - name: OpenAI
-      model: gpt-4-turbo
-
-  - name: openai/gpt-3.5-turbo
-    aliases:
-    - gpt-3.5-turbo
-    providers:
-    - name: OpenAI
-      model: gpt-3.5-turbo
-
-  - name: openai/o1-preview
-    aliases:
-    - o1-preview
-    providers:
-    - name: OpenAI
-      model: o1-preview
-      probe:
-        enabled: false
-
-  - name: openai/o1-mini
-    aliases:
-    - o1-mini
-    providers:
-    - name: OpenAI
-      model: o1-mini
-      probe:
-        enabled: false
-
-  - name: openai/o3-mini
-    aliases:
-    - o3-mini
-    providers:
-    - name: OpenAI
-      model: o3-mini
-      probe:
-        max_tokens: 200
 
   # Fallback: OpenRouter handles unknown models (including Claude via OpenRouter)
   - name: '*'
