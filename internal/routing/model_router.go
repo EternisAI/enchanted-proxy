@@ -497,6 +497,12 @@ func (mr *ModelRouter) RouteModel(modelID string, platform string) (*ProviderCon
 		}
 	}
 
+	// Silo no longer offers OpenAI models. Without this, an unlisted OpenAI name
+	// would reach OpenRouter through the wildcard at a 1x multiplier.
+	if isOpenAIModel(normalizedModel) {
+		return nil, fmt.Errorf("model not offered: %s", modelID)
+	}
+
 	// Fall back to wildcard (OpenRouter)
 	if provider := mr.getModelEndpointProvider("*", platform); provider != nil {
 		provider.Model = modelID
@@ -703,4 +709,15 @@ func (mr *ModelRouter) GetTitleGenerationConfig() (*ProviderConfig, error) {
 		return provider, nil
 	}
 	return nil, errors.New("could not find a suitable endpoint for Kimi K2 for title generation")
+}
+
+// isOpenAIModel reports whether a normalized model ID names an OpenAI model,
+// with or without the "openai/" prefix: gpt-*, chatgpt-*, and the o-series.
+func isOpenAIModel(model string) bool {
+	model = strings.TrimPrefix(model, "openai/")
+	if strings.HasPrefix(model, "gpt-") || strings.HasPrefix(model, "chatgpt-") {
+		return true
+	}
+	return len(model) >= 2 && model[0] == 'o' && model[1] >= '0' && model[1] <= '9' &&
+		(len(model) == 2 || model[2] == '-')
 }

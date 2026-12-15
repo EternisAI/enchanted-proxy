@@ -62,7 +62,6 @@ type Config struct {
 	GinMode                 string
 	FirebaseProjectID       string
 	DatabaseURL             string
-	OpenAIAPIKey            string
 	OpenRouterMobileAPIKey  string
 	OpenRouterDesktopAPIKey string
 	TinfoilAPIKey           string
@@ -216,9 +215,6 @@ func LoadConfig() {
 
 		// Database
 		DatabaseURL: getEnvOrDefault("DATABASE_URL", "postgres://localhost/tee_api?sslmode=disable"),
-
-		// OpenAI
-		OpenAIAPIKey: getEnvOrDefault("OPENAI_API_KEY", ""),
 
 		// OpenRouter
 		OpenRouterMobileAPIKey:  getEnvOrDefault("OPENROUTER_MOBILE_API_KEY", ""),
