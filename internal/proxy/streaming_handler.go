@@ -172,25 +172,6 @@ func handleStreamingWithBroadcast(
 			}
 		}
 
-		// For GPT-5.5 Pro, save placeholder message immediately to allow client reconnection.
-		// Legacy Pro model IDs are kept here because older clients may still send them.
-		if isGPT5ProModel(model) && messageService != nil {
-			userID, exists := auth.GetUserID(c)
-			if exists {
-				// Extract encryption setting
-				var encryptionEnabled *bool
-				if val, exists := c.Get("encryptionEnabled"); exists {
-					if boolPtr, ok := val.(*bool); ok {
-						encryptionEnabled = boolPtr
-					}
-				}
-
-				// Save synchronously (fast operation, avoids race with completion save)
-				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				_ = messageService.SaveThinkingMessage(ctx, userID, chatID, messageID, model, encryptionEnabled)
-				cancel()
-			}
-		}
 	}
 
 	// Subscribe to the session
@@ -275,15 +256,4 @@ func handleStreamingWithBroadcast(
 	}
 
 	return nil
-}
-
-func isGPT5ProModel(model string) bool {
-	switch model {
-	case "gpt-5.5-pro", "openai/gpt-5.5-pro",
-		"gpt-5.4-pro", "openai/gpt-5.4-pro",
-		"gpt-5.2-pro", "openai/gpt-5.2-pro":
-		return true
-	default:
-		return false
-	}
 }

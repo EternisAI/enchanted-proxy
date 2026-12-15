@@ -40,7 +40,6 @@ egress:
   - www.googleapis.com
   # Proxied API endpoints
   - api.kraken.com
-  - api.openai.com
   - inference.tinfoil.sh
   - openrouter.ai
   - serpapi.com
@@ -149,7 +148,6 @@ env:
 - MESSAGE_STORAGE_WORKER_POOL_SIZE
 - NATS_URL
 - NEAR_API_KEY
-- OPENAI_API_KEY
 - OPENROUTER_API_KEY
 - OPENROUTER_DESKTOP_API_KEY
 - OPENROUTER_MOBILE_API_KEY

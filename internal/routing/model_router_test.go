@@ -711,3 +711,35 @@ func TestMinTierSurvivesRouteRebuild(t *testing.T) {
 		t.Errorf("MinTierForModel = %q, want %q", got, "pro")
 	}
 }
+
+func TestRouteModelRefusesOpenAIOnProductionConfig(t *testing.T) {
+	router := newModelRouter(t, newEnv(map[string]string{ConfigFileEnvVar: "../../config/config.yaml", "CHUTES_API_KEY": "test-chutes-key"}))
+
+	refused := []string{
+		"openai/gpt-5.5", "gpt-5.5", "openai/gpt-5.5-pro", "gpt-5.5-pro",
+		"openai/gpt-4.1", "gpt-4.1", "gpt-4", "gpt-3.5-turbo", "GPT-4o",
+		"openai/o3-mini", "o1", "o1-preview", "o4-mini", "chatgpt-4o-latest",
+	}
+	for _, model := range refused {
+		if provider, err := router.RouteModel(model, "mobile"); err == nil {
+			t.Errorf("%s routed to %s, want refused", model, provider.Name)
+		}
+	}
+
+	served := map[string]string{
+		"kimi":                                 "Chutes",
+		"dolphin-mistral-eternis":              "Chutes",
+		"anthropic/claude-sonnet-4":            "OpenRouter",
+		"openrouter/some-model-named-o1-thing": "OpenRouter",
+	}
+	for model, want := range served {
+		provider, err := router.RouteModel(model, "mobile")
+		if err != nil {
+			t.Errorf("%s: %v", model, err)
+			continue
+		}
+		if provider.Name != want {
+			t.Errorf("%s routed to %s, want %s", model, provider.Name, want)
+		}
+	}
+}
