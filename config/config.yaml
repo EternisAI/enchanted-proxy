@@ -65,7 +65,7 @@ model_router:
     base_url: https://openrouter.ai/api/v1
 
   models:
-  # Kimi K2.6 - Free & Pro - rerouted to Kimi K3 via Chutes (0.75× multiplier) - NEW DEFAULT
+  # Kimi K2.6 - Free & Pro - rerouted to Kimi K3.1 Pro via Chutes (0.75× multiplier) - NEW DEFAULT
   - name: moonshot/kimi-k2
     aliases:
     - kimi-k2
@@ -76,9 +76,9 @@ model_router:
     - moonshotai/kimi-k2.6
     token_multiplier: 0.75
     providers:
-    # Chutes and NEAR AI no longer serve Kimi K2.6
+    # Chutes no longer serves Kimi K2.6 or K3, and NEAR AI no longer serves K2.6
     - name: Chutes
-      model: moonshotai/Kimi-K3-TEE
+      model: moonshotai/Kimi-K3.1-Pro-TEE
 
   # DeepSeek V4 Pro - Free & Pro - temporary reroute to DeepSeek V4.1 Flash via NEAR AI (0.75× multiplier)
   - name: deepseek-ai/DeepSeek-V4-Pro
